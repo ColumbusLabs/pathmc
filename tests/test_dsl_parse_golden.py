@@ -229,24 +229,31 @@ class TestInterceptRemoval:
         assert term.fixed_value == -1.0
 
     @pytest.mark.parametrize(
-        "spec_string, expected",
+        "spec_string, expected, expected_variable",
         [
-            ("y ~ 1e-5*x", 1e-5),
-            ("y ~ 1E-5*x", 1e-5),
-            ("y ~ 2.5e-3*x", 2.5e-3),
-            ("y ~ .5e-3*x", 0.5e-3),
-            ("y ~ -1e-5*x", -1e-5),
+            ("y ~ 1e-5*x", 1e-5, "x"),
+            ("y ~ 1E-5*x", 1e-5, "x"),
+            ("y ~ 2.5e-3*x", 2.5e-3, "x"),
+            ("y ~ .5e-3*x", 0.5e-3, "x"),
+            ("y ~ -1e-5*x", -1e-5, "x"),
+            ("y ~ 1e+5*x", 1e5, "x"),
+            ("y ~ 1E+5*x", 1e5, "x"),
+            ("y ~ 2.5e+3*x", 2.5e3, "x"),
+            ("y ~ .5e+1*x", 0.5e1, "x"),
+            ("y ~ 1e+5*x:z", 1e5, "x:z"),
         ],
     )
     def test_scientific_notation_fixed_coefficient_still_allowed(
-        self, spec_string, expected
+        self, spec_string, expected, expected_variable
     ):
         """Scientific-notation fixed coefficients must not be mistaken for
         R-style subtraction (the '-' is part of the exponent, not a term
-        operator)."""
+        operator), and an explicit '+' exponent sign must not split the
+        term (issue #736)."""
         spec = parse_spec(spec_string)
+        assert len(spec.regressions[0].terms) == 1
         term = spec.regressions[0].terms[0]
-        assert term.variable == "x"
+        assert term.variable == expected_variable
         assert term.fixed_value == expected
 
     @pytest.mark.parametrize(

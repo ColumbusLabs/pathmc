@@ -451,10 +451,22 @@ def _split_rhs_terms(rhs: str) -> list[str]:
     spans = _pipeline_group_spans(rhs)
     parts: list[str] = []
     start = 0
+    depth = 0
     for index, ch in enumerate(rhs):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
         if ch != "+":
             continue
         if any(span_start <= index <= span_end for span_start, span_end in spans):
+            continue
+        if depth == 0 and _is_float_exponent_sign(rhs, index):
+            # Exponent sign of a float literal outside any call, e.g.
+            # "1e+5*x" (issue #736). Inside parentheses the plus stays a
+            # term separator so that nested calls such as
+            # "adstock(x, decay=1e+5)" keep rejecting it, which grouped
+            # pipes mirror (#681).
             continue
         parts.append(rhs[start:index])
         start = index + 1
